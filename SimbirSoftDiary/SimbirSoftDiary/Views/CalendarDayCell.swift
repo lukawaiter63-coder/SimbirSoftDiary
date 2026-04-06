@@ -5,6 +5,7 @@ final class CalendarDayCell: UICollectionViewCell {
 
     private let dayLabel = UILabel()
     private let dotView = UIView()
+    private var defaultTextColor: UIColor = .label
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -18,19 +19,14 @@ final class CalendarDayCell: UICollectionViewCell {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override var isSelected: Bool {
-        didSet {
-            updateSelectionAppearance()
-        }
-    }
-
     func configure(dayNumber: String, isSelected: Bool, isCurrentMonth: Bool, isToday: Bool, hasTasks: Bool) {
         dayLabel.text = dayNumber
-        dayLabel.textColor = isCurrentMonth ? .label : .tertiaryLabel
+        defaultTextColor = isCurrentMonth ? .label : .tertiaryLabel
+        dayLabel.textColor = defaultTextColor
         dotView.isHidden = !hasTasks
         contentView.layer.borderWidth = isToday && !isSelected ? 1 : 0
         contentView.layer.borderColor = UIColor.systemBlue.withAlphaComponent(0.4).cgColor
-        self.isSelected = isSelected
+        updateSelectionAppearance(isSelected: isSelected)
     }
 
     private func configureView() {
@@ -65,13 +61,22 @@ final class CalendarDayCell: UICollectionViewCell {
         ])
     }
 
-    private func updateSelectionAppearance() {
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        contentView.backgroundColor = .systemBackground
+        dayLabel.textColor = .label
+        dotView.backgroundColor = .systemBlue
+        contentView.layer.borderWidth = 0
+    }
+
+    private func updateSelectionAppearance(isSelected: Bool) {
         if isSelected {
             contentView.backgroundColor = .systemBlue
             dayLabel.textColor = .white
             dotView.backgroundColor = .white
         } else {
             contentView.backgroundColor = .systemBackground
+            dayLabel.textColor = defaultTextColor
             dotView.backgroundColor = .systemBlue
         }
     }
