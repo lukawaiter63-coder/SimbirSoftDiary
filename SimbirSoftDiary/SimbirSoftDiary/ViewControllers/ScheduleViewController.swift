@@ -79,6 +79,7 @@ final class ScheduleViewController: UIViewController {
         configureView()
         configureHierarchy()
         configureLayout()
+        configureActions()
         loadTasks()
     }
 
@@ -95,6 +96,26 @@ final class ScheduleViewController: UIViewController {
 
     private func configureView() {
         view.backgroundColor = UIColor(red: 0.95, green: 0.97, blue: 0.99, alpha: 1)
+    }
+
+    private func configureActions() {
+        let addButton = UIButton(type: .system)
+        addButton.translatesAutoresizingMaskIntoConstraints = false
+        addButton.tintColor = .white
+        addButton.backgroundColor = .systemBlue
+        addButton.layer.cornerRadius = 28
+        addButton.layer.cornerCurve = .continuous
+        addButton.setImage(UIImage(systemName: "plus"), for: .normal)
+        addButton.addTarget(self, action: #selector(openCreateTask), for: .touchUpInside)
+
+        view.addSubview(addButton)
+
+        NSLayoutConstraint.activate([
+            addButton.widthAnchor.constraint(equalToConstant: 56),
+            addButton.heightAnchor.constraint(equalToConstant: 56),
+            addButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+            addButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20),
+        ])
     }
 
     private func configureHierarchy() {
@@ -230,18 +251,12 @@ final class ScheduleViewController: UIViewController {
     }
 
     private func loadTasks() {
-        do {
-            tasks = try repository.fetchTasks()
-            daysWithTasks = Set(tasks.map { calendar.startOfDay(for: $0.startDate) })
-            let initialDate = tasks.first.map { calendar.startOfDay(for: $0.startDate) } ?? calendar.startOfDay(for: Date())
-            displayedMonth = startOfMonth(for: initialDate)
-            selectedDate = initialDate
-            reloadContent()
-        } catch {
-            let alert = UIAlertController(title: "Не удалось загрузить данные", message: error.localizedDescription, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "Ок", style: .default))
-            present(alert, animated: true)
-        }
+        tasks = repository.fetchTasks()
+        daysWithTasks = Set(tasks.map { calendar.startOfDay(for: $0.startDate) })
+        let initialDate = tasks.first.map { calendar.startOfDay(for: $0.startDate) } ?? calendar.startOfDay(for: Date())
+        displayedMonth = startOfMonth(for: initialDate)
+        selectedDate = initialDate
+        reloadContent()
     }
 
     private func reloadContent() {
@@ -355,6 +370,17 @@ final class ScheduleViewController: UIViewController {
         present(navigationController, animated: true)
     }
 
+    @objc
+    private func openCreateTask() {
+        let viewController = CreateTaskViewController(selectedDate: selectedDate)
+        viewController.delegate = self
+        let navigationController = UINavigationController(rootViewController: viewController)
+        if #available(iOS 15.0, *), let sheet = navigationController.sheetPresentationController {
+            sheet.detents = [.large()]
+        }
+        present(navigationController, animated: true)
+    }
+
     private var monthFormatter: DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ru_RU")
@@ -409,5 +435,16 @@ extension ScheduleViewController: UITableViewDataSource {
             self?.openDetails(for: task)
         }
         return cell
+    }
+}
+
+extension ScheduleViewController: CreateTaskViewControllerDelegate {
+    func createTaskViewController(_ viewController: CreateTaskViewController, didCreate task: TodoItem) {
+        repository.addTask(task)
+        tasks = repository.fetchTasks()
+        daysWithTasks = Set(tasks.map { calendar.startOfDay(for: $0.startDate) })
+        selectedDate = calendar.startOfDay(for: task.startDate)
+        displayedMonth = startOfMonth(for: task.startDate)
+        reloadContent()
     }
 }

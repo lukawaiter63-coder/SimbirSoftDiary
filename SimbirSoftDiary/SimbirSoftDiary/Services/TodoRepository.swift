@@ -1,10 +1,25 @@
 import Foundation
 
 final class TodoRepository {
-    func fetchTasks() throws -> [TodoItem] {
-        let data = Data(Self.sampleJSON.utf8)
+    private var tasks: [TodoItem]
+
+    init() {
+        tasks = (try? Self.loadSeedTasks()) ?? []
+    }
+
+    func fetchTasks() -> [TodoItem] {
+        tasks.sorted { $0.startDate < $1.startDate }
+    }
+
+    func addTask(_ task: TodoItem) {
+        tasks.append(task)
+        tasks.sort { $0.startDate < $1.startDate }
+    }
+
+    private static func loadSeedTasks() throws -> [TodoItem] {
+        let data = Data(sampleJSON.utf8)
         let decoder = JSONDecoder()
-        return try decoder.decode([TodoItem].self, from: data).sorted { $0.startDate < $1.startDate }
+        return try decoder.decode([TodoItem].self, from: data)
     }
 
     private static var sampleJSON: String {
