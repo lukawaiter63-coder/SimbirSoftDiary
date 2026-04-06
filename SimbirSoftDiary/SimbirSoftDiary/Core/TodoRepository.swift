@@ -1,31 +1,35 @@
 import Foundation
 
 final class TodoRepository {
+    private let storage: TaskStoring
     private var tasks: [TodoItem]
 
-    init() {
-        tasks = (try? Self.loadSeedTasks()) ?? []
+    init(storage: TaskStoring = FileTaskStore(), seedTasks: [TodoItem] = SeedTasksFactory.makeTasks()) {
+        self.storage = storage
+
+        if let storedTasks = try? storage.loadTasks() {
+            tasks = storedTasks.sorted { $0.startDate < $1.startDate }
+        } else {
+            tasks = seedTasks.sorted { $0.startDate < $1.startDate }
+            try? storage.saveTasks(tasks)
+        }
     }
 
     func fetchTasks() -> [TodoItem] {
         tasks.sorted { $0.startDate < $1.startDate }
     }
 
-    func addTask(_ task: TodoItem) {
+    func addTask(_ task: TodoItem) throws {
         tasks.append(task)
         tasks.sort { $0.startDate < $1.startDate }
+        try storage.saveTasks(tasks)
     }
+}
 
-    private static func loadSeedTasks() throws -> [TodoItem] {
-        let data = Data(sampleJSON.utf8)
-        let decoder = JSONDecoder()
-        return try decoder.decode([TodoItem].self, from: data)
-    }
-
-    private static var sampleJSON: String {
+enum SeedTasksFactory {
+    static func makeTasks(referenceDate: Date = Date()) -> [TodoItem] {
         let calendar = Calendar(identifier: .gregorian)
-        let now = Date()
-        let startOfToday = calendar.startOfDay(for: now)
+        let startOfToday = calendar.startOfDay(for: referenceDate)
 
         let items: [[String: Any]] = [
             makeTask(
@@ -103,7 +107,8 @@ final class TodoRepository {
         ]
 
         let data = try? JSONSerialization.data(withJSONObject: items, options: [.prettyPrinted])
-        return String(decoding: data ?? Data("[]".utf8), as: UTF8.self)
+        let decoder = JSONDecoder()
+        return (try? decoder.decode([TodoItem].self, from: data ?? Data("[]".utf8))) ?? []
     }
 
     private static func makeTask(

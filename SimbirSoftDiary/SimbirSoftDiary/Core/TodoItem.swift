@@ -1,6 +1,6 @@
 import Foundation
 
-struct TodoItem: Decodable, Hashable {
+struct TodoItem: Codable, Hashable {
     let id: String
     let startDate: Date
     let endDate: Date
@@ -33,6 +33,15 @@ struct TodoItem: Decodable, Hashable {
         let endTimestamp = try container.decode(TimeInterval.self, forKey: .endDate)
         startDate = Date(timeIntervalSince1970: startTimestamp)
         endDate = Date(timeIntervalSince1970: endTimestamp)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(description, forKey: .description)
+        try container.encode(Int(startDate.timeIntervalSince1970), forKey: .startDate)
+        try container.encode(Int(endDate.timeIntervalSince1970), forKey: .endDate)
     }
 
     var timeRangeText: String {

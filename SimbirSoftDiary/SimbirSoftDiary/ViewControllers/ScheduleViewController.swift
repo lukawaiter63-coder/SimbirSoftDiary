@@ -440,11 +440,17 @@ extension ScheduleViewController: UITableViewDataSource {
 
 extension ScheduleViewController: CreateTaskViewControllerDelegate {
     func createTaskViewController(_ viewController: CreateTaskViewController, didCreate task: TodoItem) {
-        repository.addTask(task)
-        tasks = repository.fetchTasks()
-        daysWithTasks = Set(tasks.map { calendar.startOfDay(for: $0.startDate) })
-        selectedDate = calendar.startOfDay(for: task.startDate)
-        displayedMonth = startOfMonth(for: task.startDate)
-        reloadContent()
+        do {
+            try repository.addTask(task)
+            tasks = repository.fetchTasks()
+            daysWithTasks = Set(tasks.map { calendar.startOfDay(for: $0.startDate) })
+            selectedDate = calendar.startOfDay(for: task.startDate)
+            displayedMonth = startOfMonth(for: task.startDate)
+            reloadContent()
+        } catch {
+            let alert = UIAlertController(title: "Не удалось сохранить дело", message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Ок", style: .default))
+            present(alert, animated: true)
+        }
     }
 }
